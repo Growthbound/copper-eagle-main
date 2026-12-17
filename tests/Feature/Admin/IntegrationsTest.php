@@ -3,9 +3,12 @@
 namespace Tests\Feature\Admin;
 
 use App\Livewire\Admin\IntegrationsEditor;
+use App\Models\Setting;
 use App\Models\User;
 use App\Support\Integrations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -124,6 +127,73 @@ class IntegrationsTest extends TestCase
         $this->get('/')
             ->assertSee("'GTM-SAVED99'", false)
             ->assertDontSee('GTM-ENV1234', false);
+    }
+
+    public function test_clearing_tracking_overrides_deployment_ids_and_gtm_can_return_on_its_own(): void
+    {
+        config()->set('integrations.defaults.gtm_container_id', 'GTM-ENV1234');
+        config()->set('integrations.defaults.ctm_account_id', '123456');
+        config()->set('site.phone', '(202) 555-0100');
+
+        Livewire::test(IntegrationsEditor::class)
+            ->assertSet('integrations.gtm_container_id', 'GTM-ENV1234')
+            ->assertSet('integrations.ctm_account_id', '123456')
+            ->set('integrations.gtm_container_id', '')
+            ->set('integrations.ctm_account_id', '')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        Cache::forget(Setting::CACHE_KEY);
+        $this->get('/')
+            ->assertOk()
+            ->assertDontSee('googletagmanager.com', false)
+            ->assertDontSee('tctm.co', false)
+            ->assertSee('href="tel:+12025550100"', false);
+
+        Livewire::test(IntegrationsEditor::class)
+            ->assertSet('integrations.gtm_container_id', '')
+            ->assertSet('integrations.ctm_account_id', '')
+            ->set('integrations.gtm_container_id', 'GTM-ENV1234')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->get('/')
+            ->assertSee("'GTM-ENV1234'", false)
+            ->assertSee('googletagmanager.com/ns.html?id=GTM-ENV1234', false)
+            ->assertDontSee('tctm.co', false);
+    }
+
+    public function test_saved_blanks_do_not_suppress_other_tracking_fields(): void
+    {
+        config()->set('integrations.defaults.gtm_container_id', 'GTM-ENV1234');
+        config()->set('integrations.defaults.ctm_account_id', '123456');
+        config()->set('integrations.defaults.clarity_project_id', 'abcd1234ef');
+        Setting::write([
+            'integrations.gtm_container_id' => null,
+            'integrations.ctm_account_id' => '  ',
+            'integrations.body_snippet' => '<script id="example-widget"></script>',
+        ]);
+
+        $this->get('/')
+            ->assertDontSee('googletagmanager.com', false)
+            ->assertDontSee('tctm.co', false)
+            ->assertSee('clarity.ms/tag/', false)
+            ->assertSee('example-widget', false);
+    }
+
+    public function test_unavailable_settings_cannot_turn_tracking_back_on(): void
+    {
+        config()->set('integrations.defaults.gtm_container_id', 'GTM-ENV1234');
+        config()->set('integrations.defaults.ctm_account_id', '123456');
+        Cache::forget(Setting::CACHE_KEY);
+        Schema::rename('settings', 'unavailable_settings');
+        try {
+            $this->assertSame([], Integrations::forPublicPage());
+        } finally {
+            Schema::rename('unavailable_settings', 'settings');
+        }
+
+        $this->assertSame('123456', Integrations::get('ctm_account_id'));
     }
 
     public function test_call_tracking_loads_its_account_script(): void

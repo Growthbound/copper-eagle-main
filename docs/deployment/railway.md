@@ -89,9 +89,9 @@ MAIL_FROM_NAME="Copper Eagle Plumbing"
 LEAD_NOTIFICATION_RECIPIENTS=diamond9utah@gmail.com
 WEBSITE_FORM_PROVIDER=native
 WEBSITE_HIGHLEVEL_ORIGIN=https://api.leadconnectorhq.com
-TRACKING_GTM_CONTAINER_ID=GTM-TPNKWP37
+TRACKING_GTM_CONTAINER_ID=
 TRACKING_GA4_MEASUREMENT_ID=
-TRACKING_CTM_ACCOUNT_ID=581672
+TRACKING_CTM_ACCOUNT_ID=
 TRACKING_CANONICAL_HOST_ONLY=true
 ```
 
@@ -105,6 +105,19 @@ Application: there is no separate scheduler service, so the web container runs
 
 `QUEUE_CONNECTION=sync` matters too — without it, queued work such as HighLevel
 lead delivery waits for a worker that never runs.
+
+### Website tracking
+
+Keep Google Tag Manager and CallTrackingMetrics off for Copper Eagle. Clear
+both IDs in **Admin → Tracking** and save. A saved blank overrides even an
+existing Railway value. Only fields without a saved row inherit deployment
+defaults. Leave the variables blank to protect fresh installs and rollbacks.
+
+After deployment, reload the admin and check the public homepage. Both fields
+should be empty, neither tracking script nor the GTM iframe should appear, and
+each phone link should dial the displayed number. To restore GTM alone, enter
+the existing container ID in **Admin → Tracking** and leave CallTrackingMetrics
+blank. Check the container's tags before enabling it to avoid duplicate analytics.
 
 ### Website notification mail
 

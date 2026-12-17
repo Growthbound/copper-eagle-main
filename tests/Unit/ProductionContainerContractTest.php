@@ -117,6 +117,16 @@ class ProductionContainerContractTest extends TestCase
         }
     }
 
+    public function test_production_examples_leave_tag_manager_and_call_tracking_off(): void
+    {
+        foreach (['.env.production.example', 'docs/deployment/railway.md'] as $path) {
+            foreach (['TRACKING_GTM_CONTAINER_ID', 'TRACKING_CTM_ACCOUNT_ID'] as $variable) {
+                preg_match_all('/^'.$variable.'=(.*)$/m', $this->contents($path), $matches);
+                $this->assertSame([''], $matches[1], $path.' '.$variable);
+            }
+        }
+    }
+
     public function test_deployment_runbook_lists_every_fail_closed_mail_sender_variable(): void
     {
         $runbook = $this->contents('docs/deployment/dokploy.md');
