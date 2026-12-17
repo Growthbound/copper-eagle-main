@@ -83,10 +83,10 @@ MAIL_FROM_ADDRESS=notifications@mail.youragency.com
 MAIL_FROM_NAME="Copper Eagle Plumbing"
 ```
 
-The complete list, with Copper Eagle's values filled in (lead inbox, tracking
-IDs, form settings) and placeholders for credentials, is in
-`.env.production.example`. `compose.production.yaml` forwards every variable in
-it; anything left blank stays off.
+The complete list, with Copper Eagle's lead inbox and form settings and
+placeholders for credentials, is in `.env.production.example`. Keep Google Tag
+Manager and CallTrackingMetrics blank there and in **Admin → Tracking**.
+Saved settings, including cleared IDs, override deployment defaults.
 
 Use the `www` host: the current Squarespace site's sitemap and canonical links
 all use `https://www.coppereagleplumbing.com`, so keeping it carries the
@@ -187,7 +187,7 @@ or connect it deliberately for the text-message consent check in
 with both left unticked), and tell the client so they know the test contacts
 in HighLevel are ours.
 
-Tracking (Google Tag Manager and CallTrackingMetrics) loads only on the
+When enabled, Google Tag Manager and CallTrackingMetrics load only on the
 canonical host, so review visits on staging stay out of the client's analytics
 and call reports.
 

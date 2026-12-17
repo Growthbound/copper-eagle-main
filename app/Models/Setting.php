@@ -29,6 +29,16 @@ class Setting extends Model
      */
     public static function values(): array
     {
+        return static::valuesOrNull() ?? [];
+    }
+
+    /**
+     * Distinguish unavailable settings from a fresh installation with no rows.
+     *
+     * @return array<string, string|null>|null
+     */
+    public static function valuesOrNull(): ?array
+    {
         $cached = Cache::get(self::CACHE_KEY);
 
         if (is_array($cached)) {
@@ -38,7 +48,7 @@ class Setting extends Model
         try {
             $values = static::query()->pluck('value', 'key')->all();
         } catch (QueryException) {
-            return [];
+            return null;
         }
 
         Cache::forever(self::CACHE_KEY, $values);

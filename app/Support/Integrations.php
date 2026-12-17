@@ -22,18 +22,23 @@ class Integrations
      */
     public static function values(): array
     {
-        $saved = Setting::values();
+        $saved = Setting::valuesOrNull();
+        if ($saved === null) {
+            // An outage must not re-enable tracking the owner turned off.
+            return [];
+        }
+
         $defaults = config('integrations.defaults') ?: [];
         $fields = config('integrations.fields') ?: [];
 
         $values = [];
 
         foreach (array_keys(self::editable()) as $field) {
-            $value = trim((string) ($saved[self::PREFIX.$field] ?? ''));
+            $key = self::PREFIX.$field;
+            $value = trim((string) ($saved[$key] ?? ''));
 
-            // Nothing saved: fall back to the deployment's environment value,
-            // as long as it has the field's format.
-            if ($value === '' && is_string($defaults[$field] ?? null)) {
+            // Clearing a field saves a null row. Only a missing row inherits.
+            if (! array_key_exists($key, $saved) && is_string($defaults[$field] ?? null)) {
                 $default = trim($defaults[$field]);
                 $pattern = $fields[$field]['pattern'] ?? null;
 
